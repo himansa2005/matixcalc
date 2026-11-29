@@ -1,57 +1,194 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>3x3 Matrix Calculator</title>
-    <style>
-        body { font-family: Arial; text-align: center; padding: 20px;}
-        table { margin: 0 auto; border: 4px solid black; }
-        
-        input[type="number"] { width: 80px; padding: 10px; margin: 3px; text-align: center; }
-        button { padding: 10px 15px; margin: 10px; }
-        button:hover { background-color: #1e15c4;color: white; font-weight: bold; }
-        .output { margin-top: 20px; font-size: 18px; color: blue; }
-        .error { color: red; font-weight: bold; }
-        td:hover { background-color: #2a3588; cursor: pointer; color: white; font-weight: bold;}
-    </style>
-</head>
-<body>
-    <h2>3×3 Matrix Calculator</h2>
-    <form method="POST">
-        <table>
-            {% for i in range(3) %}
-            <tr>
-                {% for j in range(3) %}
-                <td><input type="number" name="val{{ i*3 + j }}" required></td>
-                {% endfor %}
-            </tr>
-            {% endfor %}
-        </table>
-        <br>
-        <button name="action" value="determinant">Determinant</button>
-        <button name="action" value="adjoint">Adjoint</button>
-        <button name="action" value="variable">Variable (Det1 / Det2)</button>
-    </form>
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta
+      name="description"
+      content="A clean, responsive matrix calculator for common matrix operations."
+    >
+    <meta name="theme-color" content="#f5f6fb">
+    <title>Matrix Studio — Matrix Calculator</title>
+    <link rel="stylesheet" href="/style.css">
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Matrix Studio home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M8 4H5v16h3M16 4h3v16h-3M11 8v8m2-8v8" />
+          </svg>
+        </span>
+        <span class="brand-name">matrix<span>studio</span></span>
+      </a>
+      <div class="topbar-note">
+        <span class="privacy-dot" aria-hidden="true"></span>
+        Runs privately in your browser
+      </div>
+    </header>
 
-    {% if result %}
-    <div class="output">{{ result }}</div>
-    {% endif %}
+    <main class="page-shell">
+      <section class="page-intro" aria-labelledby="page-title">
+        <div>
+          <p class="eyebrow">A clearer way to calculate</p>
+          <h1 id="page-title">Matrix workspace</h1>
+          <p class="intro-copy">
+            Add your matrices, choose an operation, and get a readable result in seconds.
+          </p>
+        </div>
+        <div class="intro-badge" aria-label="Five operations available">
+          <span class="badge-icon" aria-hidden="true">∑</span>
+          <span><strong>5</strong><small>core operations</small></span>
+        </div>
+      </section>
 
-    {% if error %}
-    <div class="error">{{ error }}</div>
-    {% endif %}
+      <div class="workspace">
+        <aside class="library-column" aria-label="Matrix library">
+          <section class="panel create-panel" aria-labelledby="create-title">
+            <div class="panel-heading">
+              <div>
+                <p class="section-kicker">GET STARTED</p>
+                <h2 id="create-title">Define a matrix</h2>
+              </div>
+              <span class="step-number" aria-hidden="true">01</span>
+            </div>
 
-    {% if adjoint %}
-    <h3>Adjoint Matrix:</h3>
-    <table style="width: 150px; height: 150px;">
-        {% for row in adjoint %}
-        <tr>
-            {% for val in row %}
-            <td style="border: 2px solid black;">{{ val }}</td>
-            {% endfor %}
-        </tr>
-        {% endfor %}
-    </table>
-    {% endif %}
-</body>
+            <form id="matrix-form" novalidate>
+              <label class="field-label" for="matrix-name">Matrix name</label>
+              <input
+                id="matrix-name"
+                name="matrix-name"
+                type="text"
+                maxlength="40"
+                placeholder="e.g. Matrix A"
+                autocomplete="off"
+                required
+              >
+
+              <div class="field-label-row">
+                <label class="field-label" for="matrix-values">Values</label>
+                <button id="example-button" class="text-button" type="button">Try an example</button>
+              </div>
+              <textarea
+                id="matrix-values"
+                name="matrix-values"
+                rows="5"
+                spellcheck="false"
+                placeholder="1  2  3&#10;4  5  6&#10;7  8  9"
+                aria-describedby="matrix-help"
+                required
+              ></textarea>
+              <p id="matrix-help" class="field-help">One row per line. Separate values with spaces or commas.</p>
+              <p class="field-help limit-help">Maximum size: 12 × 12</p>
+
+              <button class="primary-button save-button" type="submit">
+                <span aria-hidden="true">＋</span>
+                Save matrix
+              </button>
+            </form>
+            <p id="form-message" class="message" role="status" aria-live="polite"></p>
+          </section>
+
+          <section class="panel library-panel" aria-labelledby="library-title">
+            <div class="library-heading">
+              <div>
+                <p class="section-kicker">YOUR WORK</p>
+                <h2 id="library-title">Saved matrices <span id="matrix-count" class="count-badge">0</span></h2>
+              </div>
+              <button id="clear-button" class="text-button clear-button" type="button" hidden>Clear all</button>
+            </div>
+            <div id="matrix-list" class="matrix-list" aria-live="polite"></div>
+            <div id="empty-library" class="empty-library">
+              <span class="empty-icon" aria-hidden="true">▦</span>
+              <p>Your matrices will show up here.</p>
+              <span>They stay saved in this browser.</span>
+            </div>
+          </section>
+        </aside>
+
+        <section class="panel calculator-panel" aria-labelledby="calculator-title">
+          <div class="panel-heading calculator-heading">
+            <div>
+              <p class="section-kicker">CALCULATOR</p>
+              <h2 id="calculator-title">Choose an operation</h2>
+            </div>
+            <span class="step-number" aria-hidden="true">02</span>
+          </div>
+
+          <div class="operation-grid" role="group" aria-label="Matrix operation">
+            <button class="operation-button is-active" type="button" data-operation="add" aria-pressed="true">
+              <span class="operation-symbol" aria-hidden="true">＋</span>
+              <span>Add</span>
+            </button>
+            <button class="operation-button" type="button" data-operation="multiply" aria-pressed="false">
+              <span class="operation-symbol" aria-hidden="true">×</span>
+              <span>Multiply</span>
+            </button>
+            <button class="operation-button" type="button" data-operation="determinant" aria-pressed="false">
+              <span class="operation-symbol determinant-symbol" aria-hidden="true">det</span>
+              <span>Determinant</span>
+            </button>
+            <button class="operation-button" type="button" data-operation="inverse" aria-pressed="false">
+              <span class="operation-symbol inverse-symbol" aria-hidden="true">A⁻¹</span>
+              <span>Inverse</span>
+            </button>
+            <button class="operation-button" type="button" data-operation="transpose" aria-pressed="false">
+              <span class="operation-symbol transpose-symbol" aria-hidden="true">Aᵀ</span>
+              <span>Transpose</span>
+            </button>
+          </div>
+          <p id="operation-help" class="operation-help">Add matrices with matching dimensions.</p>
+
+          <div class="selection-grid">
+            <div class="select-field">
+              <label class="field-label" for="matrix-a">First matrix <span class="math-label">A</span></label>
+              <select id="matrix-a" name="matrix-a">
+                <option value="">Save a matrix to begin</option>
+              </select>
+            </div>
+            <div id="second-matrix-field" class="select-field">
+              <label class="field-label" for="matrix-b">Second matrix <span class="math-label">B</span></label>
+              <select id="matrix-b" name="matrix-b">
+                <option value="">Save a matrix to begin</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="calculate-row">
+            <button id="calculate-button" class="primary-button calculate-button" type="button" disabled>
+              Calculate
+              <span aria-hidden="true">↗</span>
+            </button>
+            <span class="keyboard-hint">Results appear below</span>
+          </div>
+
+          <div id="result-panel" class="result-panel" aria-live="polite" aria-atomic="true">
+            <div id="result-placeholder" class="result-placeholder">
+              <span class="placeholder-icon" aria-hidden="true">＝</span>
+              <strong>Ready when you are</strong>
+              <span>Save a matrix and choose an operation to see your result.</span>
+            </div>
+            <div id="result-content" hidden>
+              <div class="result-heading">
+                <div>
+                  <p class="section-kicker">OUTPUT</p>
+                  <h3 id="result-title">Result</h3>
+                </div>
+                <button id="copy-result" class="copy-button" type="button">Copy result</button>
+              </div>
+              <p id="result-meta" class="result-meta"></p>
+              <div id="result-value" class="result-value"></div>
+            </div>
+          </div>
+          <p id="operation-message" class="message operation-message" role="status" aria-live="polite"></p>
+        </section>
+      </div>
+
+      <footer class="page-footer">
+        <span>Matrix Studio</span>
+        <span>Calculations run locally. Your data stays on this device.</span>
+      </footer>
+    </main>
+  </body>
 </html>
